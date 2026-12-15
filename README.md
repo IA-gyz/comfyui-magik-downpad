@@ -20,3 +20,15 @@ visible region to a multiple of N while keeping output dimensions unchanged.
   an odd leftover margin pads one extra pixel on the bottom/right.
 
 No extra dependencies (uses the PyTorch already shipped with ComfyUI).
+
+## Tests
+
+Unit tests live in `tests/` and use the real `comfy_api` + `torch` from an
+isolated ComfyUI checkout — never production. Run from the workspace root:
+
+```
+.dev-comfyui/dev-venv/bin/python -m unittest discover -s comfyui-magik-downpad/tests -v
+```
+
+`COMFYUI_ROOT` can point at any ComfyUI checkout; when unset the suite falls
+back to the workspace dev environment (`.dev-comfyui/ComfyUI`).

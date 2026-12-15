@@ -11,7 +11,10 @@ class MagikDownPad(io.ComfyNode):
             display_name="Magik DownPad \U0001FA84",
             category="Magik/Image/Process",
             inputs=[
-                io.Image.Input("image"),
+                io.Image.Input(
+                    "image",
+                    tooltip="Input image tensor [B, H, W, C]; batch size and output dimensions are preserved.",
+                ),
                 io.Float.Input(
                     "downscale",
                     default=0.90,
@@ -19,12 +22,17 @@ class MagikDownPad(io.ComfyNode):
                     max=1.00,
                     step=0.01,
                     display_mode=io.NumberDisplay.number,
+                    tooltip="Inner image size as a fraction of the original (0.0-1.0). "
+                            "The downscaled image is centered on a black canvas of the "
+                            "original size, leaving a black border.",
                 ),
                 # Dropdown list with powers of 2
                 io.Combo.Input(
                     "multiple_of",
                     options=["1", "2", "4", "8", "16", "32", "64"],
                     default="64",
+                    tooltip="The inner size is floored down to a multiple of this value "
+                            "(useful for VAE/latent divisibility constraints).",
                 ),
             ],
             outputs=[
@@ -48,14 +56,12 @@ class MagikDownPad(io.ComfyNode):
         new_w = (target_w // multiple_of) * multiple_of
         new_h = (target_h // multiple_of) * multiple_of
 
-        # Failsafe: Ensure it's at least 1 pixel and doesn't exceed original dimensions
+        # Failsafe: ensure the inner size is at least 1 pixel (downscale can
+        # shrink it to 0, or multiple_of can exceed the original dimension).
+        # It can never exceed the original: downscale <= 1.0 and flooring only
+        # reduces the target size.
         new_w = max(1, new_w)
         new_h = max(1, new_h)
-
-        if new_w > w:
-            new_w = max(1, (w // multiple_of) * multiple_of)
-        if new_h > h:
-            new_h = max(1, (h // multiple_of) * multiple_of)
 
         # 3. Permute image to [B, C, H, W] for PyTorch interpolation
         img_permuted = image.permute(0, 3, 1, 2)
